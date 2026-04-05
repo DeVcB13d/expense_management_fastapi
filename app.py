@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from models import Expense
 from typing import Annotated
-from sqlmodel import Session,select,create_engine,SQLModel
+from sqlmodel import Session, func,select,create_engine,SQLModel
 from datetime import datetime
 
 sqlite_file_name = "database.db"
@@ -62,15 +62,25 @@ API endpoint to retrieve expenses for a specific month.
 '''
 @app.get('/expenses/month/{year}/{month}/')
 def get_monthly_expense(year,month,session: SessionDep):
-    expenses = session.exec(select(Expense).where()
+    expenses = session.exec(select(Expense).where(Expense.date.year == year, Expense.date.month == month)).all()
+    return expenses
 
 '''
 API endpoint to retrieve total expenses, total salary, 
 and remaining amount.
 '''
 @app.get('/totals/')
-def get_expense():
-    pass
+def get_expense(
+    session: SessionDep,
+):
+    total_expenses = session.exec(select(func.sum(Expense.amount))).scalar()
+    total_salary = 5000
+    remaining_amount = total_salary - total_expenses
+    return {
+        "total_expenses": total_expenses,
+        "total_salary": total_salary,
+        "remaining_amount": remaining_amount
+    }
 
 
 
